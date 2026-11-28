@@ -7,6 +7,8 @@
 - `/ponpon-touch/` — ぽんぽんタッチ
 - `/piano-touch/` — ピアノタッチ
 
+- `/kotoba-ehon/` — ことばえほん ぽかぽか（日本語ニューラル音声、起床・就寝アニメーション）
+
 ## Cloudflare Pages
 
 - Production branch: `main`
@@ -14,4 +16,4 @@
 - Build output directory: `public`
 - Root directory: repository root
 
-通常アクセス時はCloudflare Pagesから配信されます。`build.sh` は既存Railwayからアイコン・動物音声をビルド時にコピーします。
+通常アクセス時はCloudflare Pagesから配信されます。`build.sh` は `site` を `public` にコピーし、ことばえほんの6単語のMP3をビルド時に生成します（日本語女性ニューラル音声、外部接続が必要）。
