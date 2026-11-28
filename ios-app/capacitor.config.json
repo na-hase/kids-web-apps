@@ -1,0 +1,10 @@
+{
+  "appId": "com.nahase.kotobaehon",
+  "appName": "ことばえほん ぽかぽか",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "preferredContentMode": "mobile"
+  }
+}
