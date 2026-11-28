@@ -5,6 +5,16 @@ cp -R site public
 # Generate vocabulary audio files; leave other apps untouched.
 audio_dir="$PWD/public/kotoba-ehon/audio"
 mkdir -p "$audio_dir"
+# Azure mode is intended for release: use a paid Speech resource and build secrets.
+if [[ "${KOTOBA_AUDIO_PROVIDER:-preview}" == "azure" ]]; then
+  node scripts/kotoba-azure-audio.cjs "$audio_dir"
+  echo "Built $(find public -type f | wc -l) files (Azure Speech)"
+  exit 0
+fi
+if [[ "${KOTOBA_AUDIO_PROVIDER:-preview}" != "preview" || "${KOTOBA_RELEASE:-0}" == "1" ]]; then
+  echo "Release requires KOTOBA_AUDIO_PROVIDER=azure with a paid Speech resource." >&2
+  exit 1
+fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 npm install --prefix "$tmp" --no-save --no-package-lock --no-audit --no-fund node-edge-tts@1.2.12
