@@ -1,5 +1,5 @@
 importScripts('words.js');
-const CACHE='kotoba-pokapoka-v3';
+const CACHE='kotoba-pokapoka-v4';
 const ASSETS=['./','index.html','words.js','manifest.webmanifest','icon.svg',...self.KOTOBA_CATEGORIES.flatMap(c=>c.items.map(w=>'audio/'+w.id+'.mp3'))].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('kotoba-pokapoka-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
