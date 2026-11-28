@@ -36,3 +36,12 @@
 
 ## 自動コンパイル確認
 GitHub Actions の `iOS compile check` は署名なしのiOSビルドを実行します。成功しても実機動作・配布署名・審査は別途必要です。
+
+## Windowsでの個人用実機テスト（Macなし）
+GitHub Actionsのビルドが成功すると、実行ページのArtifactsに `kotoba-ehon-unsigned-ipa` が表示されます。ZIPをダウンロードして解凍すると、未署名IPAとSHA256確認ファイルがあります。IPAは単体ではインストールできません。
+
+- Windowsに第三者製の署名・インストールツールSideloadlyを公式サイト https://sideloadly.io/ から入手。Appleの正規配布元から必要なAppleデバイス用ソフトを用意してください。
+- iPhoneをUSBで接続し、必要に応じて信頼・デベロッパモードを有効にします。
+- IPAをSideloadlyに指定し、個人のApple Accountで署名します。アカウント情報はGitHubやチャットに送らず、自分のPCのツールで管理してください。必要ならテスト専用のApple Accountを使用してください。
+- 無料署名は7日間。再署名には同一アカウントと同一アプリIDを使用し、事前にアプリのバックアップを保存します。
+- App Store審査やTestFlightではありません。第三者製ツールによる署名の成功・iPhone上での起動は未検証です。公式のAppleデベロッパアカウント案内: https://developer.apple.com/jp/help/account/basics/about-your-developer-account/

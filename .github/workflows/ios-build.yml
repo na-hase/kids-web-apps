@@ -30,4 +30,26 @@ jobs:
         run: npm run prepareIOS
       - name: Compile iOS without signing
         working-directory: ios-app
-        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/kotoba-build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package unsigned IPA for personal device testing
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/kotoba-build/Build/Products/Debug-iphoneos/App.app"
+          test -d "$app"
+          test -f "$app/App"
+          mkdir -p "$RUNNER_TEMP/kotoba-ipa/Payload"
+          ditto "$app" "$RUNNER_TEMP/kotoba-ipa/Payload/App.app"
+          cd "$RUNNER_TEMP/kotoba-ipa"
+          ditto -c -k --keepParent Payload kotoba-ehon-unsigned.ipa
+          unzip -t kotoba-ehon-unsigned.ipa
+          shasum -a 256 kotoba-ehon-unsigned.ipa > SHA256SUMS.txt
+      - name: Upload unsigned test IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-ehon-unsigned-ipa
+          path: |
+            ${{ runner.temp }}/kotoba-ipa/kotoba-ehon-unsigned.ipa
+            ${{ runner.temp }}/kotoba-ipa/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
