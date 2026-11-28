@@ -1,0 +1,52 @@
+name: iOS TestFlight (internal)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kotoba-testflight
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate iOS project
+        working-directory: ios-app
+        run: |
+          npm install --no-audit --no-fund
+          npm run prepareIOS
+      - name: Archive and upload to TestFlight
+        working-directory: ios-app
+        shell: bash
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${ASC_KEY_ID:?Set ASC_KEY_ID in GitHub Actions secrets}"
+          : "${ASC_ISSUER_ID:?Set ASC_ISSUER_ID in GitHub Actions secrets}"
+          : "${ASC_PRIVATE_KEY:?Set ASC_PRIVATE_KEY in GitHub Actions secrets}"
+          : "${APPLE_TEAM_ID:?Set APPLE_TEAM_ID in GitHub Actions secrets}"
+          keydir="$(mktemp -d "$RUNNER_TEMP/kotoba-signing.XXXXXX")"
+          trap 'rm -rf "$keydir"' EXIT
+          key="$keydir/AuthKey.p8"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$key"
+          unset ASC_PRIVATE_KEY
+          /usr/bin/openssl pkey -in "$key" -noout
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$keydir/Kotoba.xcarchive" "${auth[@]}" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" archive
+          python3 - "$keydir/ExportOptions.plist" "$APPLE_TEAM_ID" <<'PY'
+          import plistlib, sys
+          with open(sys.argv[1], 'wb') as f:
+              plistlib.dump({'method':'app-store-connect','destination':'upload','signingStyle':'automatic','teamID':sys.argv[2],'testFlightInternalTestingOnly':True,'manageAppVersionAndBuildNumber':False},f)
+          PY
+          xcodebuild -exportArchive -archivePath "$keydir/Kotoba.xcarchive" -exportOptionsPlist "$keydir/ExportOptions.plist" -exportPath "$keydir/export" "${auth[@]}"

@@ -45,3 +45,15 @@ GitHub Actionsのビルドが成功すると、実行ページのArtifactsに `k
 - IPAをSideloadlyに指定し、個人のApple Accountで署名します。アカウント情報はGitHubやチャットに送らず、自分のPCのツールで管理してください。必要ならテスト専用のApple Accountを使用してください。
 - 無料署名は7日間。再署名には同一アカウントと同一アプリIDを使用し、事前にアプリのバックアップを保存します。
 - App Store審査やTestFlightではありません。第三者製ツールによる署名の成功・iPhone上での起動は未検証です。公式のAppleデベロッパアカウント案内: https://developer.apple.com/jp/help/account/basics/about-your-developer-account/
+
+## 有料登録後：MacなしでTestFlight内部テスト
+1. iPhoneのApple Developerアプリから個人で加入（支払いと本人確認は本人が行う）。
+2. https://developer.apple.com/account/resources/identifiers/list で明示的なApp ID `com.nahase.kotobaehon` を登録する。未使用であることを確認し、追加Capabilityは不要。
+3. https://appstoreconnect.apple.com/apps でiOSのアプリレコードを作成。名称は「ことばえほん ぽかぽか」（空き状況次第）、主言語日本語、Bundle IDは上記、SKUは `kotoba-ehon-ios`。一般公開申請はまだしない。
+4. https://appstoreconnect.apple.com/access/integrations でApp Store Connect APIアクセスを有効にし、CI専用のチームAPIキーを発行。クラウド署名に必要な権限（Admin等）を確認。秘密鍵は一度しかダウンロードできないため安全に保管し、不要になったら失効させる。Apple Accountパスワード・2FAコードは共有しない。
+5. https://github.com/na-hase/kids-web-apps/settings/secrets/actions で Actions secrets に `ASC_KEY_ID`（Key ID）、`ASC_ISSUER_ID`（Issuer ID）、`ASC_PRIVATE_KEY`（.p8の全文）、`APPLE_TEAM_ID`（Apple DeveloperのMembership詳細のTeam ID）を登録。公開リポジトリのファイル、Issue、チャット、Actionsの入力欄やログには秘密情報を書かない。
+6. GitHub Actionsの `iOS TestFlight (internal)` をmainから手動実行。署名・Appleへのアップロードを試行する。ビルドは内部テスト専用で、一般公開は行わない。APIキーによる自動署名が失敗する場合は証明書・プロビジョニングを個別に設定する。
+7. App Store ConnectのTestFlightで処理完了後に輸出コンプライアンスの質問を実態に即して回答し、内部テスターグループに自分を追加。iPhoneのTestFlightでインストールする。
+
+自動署名・配信ワークフローは未実行、Appleアカウントと秘密情報の設定が必要。GitHub Actionsの実行費用はアカウントの利用条件に従う。
+公式: https://developer.apple.com/jp/help/account/membership/enrolling-in-the-app/ 、 https://developer.apple.com/jp/help/app-store-connect/get-started/app-store-connect-api/ 、 https://developer.apple.com/jp/videos/play/wwdc2021/10204/ 、 https://developer.apple.com/testflight/
