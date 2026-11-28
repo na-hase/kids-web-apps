@@ -33,3 +33,6 @@
 - https://developer.apple.com/documentation/avfaudio/avspeechsynthesizer
 - https://developer.apple.com/news/upcoming-requirements/
 - https://www.apple.com/legal/sla/
+
+## 自動コンパイル確認
+GitHub Actions の `iOS compile check` は署名なしのiOSビルドを実行します。成功しても実機動作・配布署名・審査は別途必要です。

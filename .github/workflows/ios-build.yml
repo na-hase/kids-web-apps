@@ -1,0 +1,33 @@
+name: iOS compile check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios-app/**'
+      - 'site/kotoba-ehon/**'
+      - '.github/workflows/ios-build.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Install pinned Capacitor packages
+        working-directory: ios-app
+        run: npm install --no-audit --no-fund
+      - name: Generate iOS project
+        working-directory: ios-app
+        run: npm run prepareIOS
+      - name: Compile iOS without signing
+        working-directory: ios-app
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build

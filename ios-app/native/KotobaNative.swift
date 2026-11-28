@@ -4,7 +4,7 @@ import UIKit
 
 @objc(KotobaViewController)
 class KotobaViewController: CAPBridgeViewController {
-    override open func capacitorDidLoad() {
+    override func capacitorDidLoad() {
         bridge?.registerPluginInstance(KotobaNativePlugin())
     }
 }
@@ -125,7 +125,7 @@ public class KotobaNativePlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesize
             guard self.recorder == nil, !self.recordingRequested else { call.reject("Already recording"); return }
             self.recordingRequested = true
             self.stopPlayback()
-            AVAudioApplication.requestRecordPermission { granted in
+            let permissionResult: (Bool) -> Void = { granted in
                 DispatchQueue.main.async {
                     self.recordingRequested = false
                     guard granted else { self.releaseSession(); call.reject("Microphone denied"); return }
@@ -148,6 +148,8 @@ public class KotobaNativePlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesize
                     }
                 }
             }
+            if #available(iOS 17.0, *) { AVAudioApplication.requestRecordPermission(completionHandler: permissionResult) }
+            else { self.session.requestRecordPermission(permissionResult) }
         }
     }
     @objc func finishRecording(_ call: CAPPluginCall) {
