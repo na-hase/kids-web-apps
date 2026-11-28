@@ -1,4 +1,4 @@
-const CACHE='kotoba-pokapoka-v14';
+const CACHE='kotoba-pokapoka-v15';
 const ASSETS=['./','index.html','words.js','manifest.webmanifest','icon.svg'].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('kotoba-pokapoka-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
