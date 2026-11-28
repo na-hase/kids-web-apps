@@ -4,7 +4,7 @@
 - `cd ios-app && npm install && npm run prepareIOS && npm run open`
 - XcodeでSigning & CapabilitiesのTeamを選択。Bundle ID com.nahase.kotobaehon は仮。Version/BuildとApp Store Connect登録を合わせる。
 - Webのソースを www にコピーし、Capacitor 8.0.0でローカルに同梱。生成された ios/ はgit管理しない。毎回 prepareIOS を実行。
-- ネイティブSwiftで標準日本語音声、AVAudioSession.playback、録音、音声ファイル再生、バックアップ共有。Personal Voiceは除外。Web版は従来の読み上げ。
+- ネイティブSwiftで標準日本語音声、AVAudioSession.playback、録音、音声ファイル再生、バックアップ共有。Personal Voiceは除外。Web版は個人利用向けの従来MP3・追加単語の端末音声に戻し、保護者ゲートを省略。iOS版にWeb用MP3を同梱しない。
 - ネイティブとWebの保存領域は別。WebからJSONをエクスポートし、iOSの復元機能で移行する。バックアップ共有は写真・録音を含む。大容量実機テスト必須。
 ## 確認表
 | 項目 | 状況 |
