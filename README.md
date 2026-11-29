@@ -39,3 +39,6 @@ Cloudflare上の502対策: node-edge-tts 1.2.12の音声生成処理は維持し
 
 ### 追加音声はAzure専用
 追加単語の生成では旧Edge方式へのフォールバックを廃止。Azureのキー・リージョンが欠けている場合は503と不足項目を返す。音声タブの「Azure接続設定を確認」で認証済みの利用者が設定有無を確認できる（実際の認証・生成は音声生成ボタンで確認）。初期音声のビルド時生成は従来のまま。Azureのキーや入力テキストはログや応答に含めない。
+
+### Azure接続時のCloudflare互換性修正
+Workersのfetchはredirect:errorに非対応のためmanualに変更し、3xx応答は明示的に拒否します。Azureキーをリダイレクト先へ送信しません。公式資料: https://developers.cloudflare.com/workers/runtime-apis/request/ 。
