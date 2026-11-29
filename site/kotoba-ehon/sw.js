@@ -1,4 +1,4 @@
-const CACHE='kotoba-pokapoka-v21';
+const CACHE='kotoba-pokapoka-v22';
 importScripts('words.js');
 const ASSETS=['./','index.html','words.js','manifest.webmanifest','icon.svg',...self.KOTOBA_CATEGORIES.flatMap(c=>c.items.map(w=>'audio/'+w.id+'.mp3'))].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));

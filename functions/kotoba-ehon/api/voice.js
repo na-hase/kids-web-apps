@@ -1,4 +1,4 @@
-import { EdgeTTS } from 'node-edge-tts';
+import { WorkerEdgeTTS } from './_edge-transport.js';
 import { timingSafeEqual } from 'node:crypto';
 
 const reply=(status,message)=>new Response(JSON.stringify({error:message}),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -27,7 +27,7 @@ export async function onRequestPost({request,env}){
   if(active>=1||Date.now()-last<750)return reply(429,'busy');
   active++;last=Date.now();
   try{
-    const tts=new EdgeTTS({voice:'ja-JP-NanamiNeural',lang:'ja-JP',rate:'-12%',outputFormat:'audio-24khz-48kbitrate-mono-mp3',timeout:20000});
+    const tts=new WorkerEdgeTTS({voice:'ja-JP-NanamiNeural',lang:'ja-JP',rate:'-12%',outputFormat:'audio-24khz-48kbitrate-mono-mp3',timeout:20000});
     const chunks=[];let size=0;
     for await(const chunk of tts.streamAudio(text)){
       if(!(chunk instanceof Uint8Array))continue;
@@ -36,6 +36,6 @@ export async function onRequestPost({request,env}){
     }
     if(size<500)throw Error('empty audio');
     return new Response(new Blob(chunks,{type:'audio/mpeg'}),{headers:{'Content-Type':'audio/mpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-  }catch(e){return reply(502,'synthesis unavailable')}
+  }catch(e){const message=String(e?.message||'');const code=/^upstream-http-[1-5][0-9]{2}$/.test(message)?message:/^(connect-timeout|connect-network|frame-decode|socket-error|empty audio|size)$/.test(message)?message:/timed out/i.test(message)?'synthesis-timeout':/closed/i.test(message)?'socket-closed':'synthesis-error';console.warn('kotoba voice:',code);return reply(502,code)}
   finally{active--}
 }

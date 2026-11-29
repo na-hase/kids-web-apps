@@ -29,3 +29,5 @@ iOS版の開発は終了し、今後はWeb版のみを保守します。旧iOS�
 - 初回のみ Cloudflare Dashboard → Workers & Pages → kids-web-apps → Settings → Variables and Secrets → Production に `KOTOBA_TTS_KEY` を Secret として設定してください。16〜128文字のランダムな半角英数字・ハイフン・アンダースコア。共有・コミットしないでください。設定反映に再デプロイが必要な場合があります。
 - Web版の設定→カテゴリ→音声→追加語の「音声を生成」で読み上げ文字を入力。初回に同じキーを登録。キーは端末のlocalStorageに保存し、バックアップには含みません。MP3は既存の端末保存領域に登録します。
 - 生成のために入力した文字だけがCloudflareとMicrosoftの音声サービスに送信されます。写真・既存音声は送信しません。個人情報の入力には注意してください。非公式サービスの利用条件と稼働は未保証、個人試用のみ。Cloudflare上のNode.js WebSocket実動作は未検証。エラー時は録音・MP3登録が従来通り使えます。
+
+Cloudflare上の502対策: node-edge-tts 1.2.12の音声生成処理は維持し、WebSocket接続のみWorkers標準のfetch Upgradeに変更。502時は安全な診断コード（接続失敗、上流HTTP状態、タイムアウト等）を表示します。実サービスでの生成は未確認です。キーや読み上げ文字はログ出力しません。
