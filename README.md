@@ -33,3 +33,6 @@ iOS版の開発は終了し、今後はWeb版のみを保守します。旧iOS�
 Cloudflare上の502対策: node-edge-tts 1.2.12の音声生成処理は維持し、WebSocket接続のみWorkers標準のfetch Upgradeに変更。502時は安全な診断コード（接続失敗、上流HTTP状態、タイムアウト等）を表示します。実サービスでの生成は未確認です。キーや読み上げ文字はログ出力しません。
 
 追加の502対策: 音声の受信処理をWorkersの標準WebSocketで直接扱い、Node向けWebSocketアダプターおよびBuffer依存を受信処理から除去しました。BlobとArrayBufferの双方に対応。失敗箇所を library-init / connect / socket / frame 等の固定診断コードで返します。従来のライブラリの接続パラメータは維持しています。実サービスでの生成は未確認です。
+
+### 公式Azure Speechへの任意切替
+非公式Edge音声サービスが429を返す場合は連続再試行せず、Retry-Afterを尊重します（指定がなければ60秒）。同じNanami音声を使う公式REST APIを追加しました。Azure SpeechリソースをF0（無料枠）で作成し、Cloudflare PagesのProductionのSecretsに `KOTOBA_AZURE_SPEECH_KEY`、変数またはSecretに `KOTOBA_AZURE_SPEECH_REGION`（作成リソースの実際のリージョン、例 japaneast）を設定して再デプロイすると、追加単語の生成を公式APIに切り替えます。既存の `KOTOBA_TTS_KEY` は引き続き必要です。Azure側を設定しない限り旧方式を維持します。Azure側のエラーで非公式方式へ自動切替はしません。初期36語のビルド時音声には変更なし。Azureアカウント作成、認証情報登録、実サービス生成は未実施。公式資料: https://learn.microsoft.com/ja-jp/azure/ai-services/speech-service/rest-text-to-speech

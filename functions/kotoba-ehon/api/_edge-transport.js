@@ -32,7 +32,7 @@ export async function synthesize(text) {
   finally { clearTimeout(timer); }
   if(response.status!==101||!response.webSocket) {
     if(response.body) await response.body.cancel().catch(()=>{});
-    throw new Error('upstream-http-'+response.status);
+    const error=new Error('upstream-http-'+response.status);error.retryAfter=response.headers.get('Retry-After');throw error;
   }
   return receiveAudio(response.webSocket,text);
 }
