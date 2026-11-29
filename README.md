@@ -31,3 +31,5 @@ iOS版の開発は終了し、今後はWeb版のみを保守します。旧iOS�
 - 生成のために入力した文字だけがCloudflareとMicrosoftの音声サービスに送信されます。写真・既存音声は送信しません。個人情報の入力には注意してください。非公式サービスの利用条件と稼働は未保証、個人試用のみ。Cloudflare上のNode.js WebSocket実動作は未検証。エラー時は録音・MP3登録が従来通り使えます。
 
 Cloudflare上の502対策: node-edge-tts 1.2.12の音声生成処理は維持し、WebSocket接続のみWorkers標準のfetch Upgradeに変更。502時は安全な診断コード（接続失敗、上流HTTP状態、タイムアウト等）を表示します。実サービスでの生成は未確認です。キーや読み上げ文字はログ出力しません。
+
+追加の502対策: 音声の受信処理をWorkersの標準WebSocketで直接扱い、Node向けWebSocketアダプターおよびBuffer依存を受信処理から除去しました。BlobとArrayBufferの双方に対応。失敗箇所を library-init / connect / socket / frame 等の固定診断コードで返します。従来のライブラリの接続パラメータは維持しています。実サービスでの生成は未確認です。
