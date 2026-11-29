@@ -36,3 +36,6 @@ Cloudflare上の502対策: node-edge-tts 1.2.12の音声生成処理は維持し
 
 ### 公式Azure Speechへの任意切替
 非公式Edge音声サービスが429を返す場合は連続再試行せず、Retry-Afterを尊重します（指定がなければ60秒）。同じNanami音声を使う公式REST APIを追加しました。Azure SpeechリソースをF0（無料枠）で作成し、Cloudflare PagesのProductionのSecretsに `KOTOBA_AZURE_SPEECH_KEY`、変数またはSecretに `KOTOBA_AZURE_SPEECH_REGION`（作成リソースの実際のリージョン、例 japaneast）を設定して再デプロイすると、追加単語の生成を公式APIに切り替えます。既存の `KOTOBA_TTS_KEY` は引き続き必要です。Azure側を設定しない限り旧方式を維持します。Azure側のエラーで非公式方式へ自動切替はしません。初期36語のビルド時音声には変更なし。Azureアカウント作成、認証情報登録、実サービス生成は未実施。公式資料: https://learn.microsoft.com/ja-jp/azure/ai-services/speech-service/rest-text-to-speech
+
+### 追加音声はAzure専用
+追加単語の生成では旧Edge方式へのフォールバックを廃止。Azureのキー・リージョンが欠けている場合は503と不足項目を返す。音声タブの「Azure接続設定を確認」で認証済みの利用者が設定有無を確認できる（実際の認証・生成は音声生成ボタンで確認）。初期音声のビルド時生成は従来のまま。Azureのキーや入力テキストはログや応答に含めない。
