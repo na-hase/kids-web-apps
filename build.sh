@@ -2,7 +2,7 @@
 set -euo pipefail
 rm -rf public
 cp -R site public
-# Restore the original preview audio for personal web use only. iOS builds use prepare-ios.sh, not this script.
+# Restore the original preview audio for personal web use only. 
 # Unofficial Edge TTS terms are not verified for commercial redistribution.
 audio_dir="$PWD/public/kotoba-ehon/audio"
 mkdir -p "$audio_dir"
