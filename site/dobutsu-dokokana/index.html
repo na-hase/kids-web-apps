@@ -41,6 +41,10 @@ button{font:inherit}
 .spot.wrong{animation:wrong .34s ease}
 @keyframes wrong{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .cover{position:absolute;z-index:10;left:50%;bottom:7%;transform:translateX(-50%);width:76%;height:63%;pointer-events:none}
+.level-cover{display:none}
+.scene.level-two .cover:not(.level-cover){display:none}
+.scene.level-two .level-cover{display:block}
+.spot.shuffling{will-change:transform}
 .hidden-animal{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-15%) scale(.86);font-size:clamp(58px,18vw,94px);line-height:1;opacity:0;filter:drop-shadow(0 5px 4px rgba(45,60,50,.14));transition:opacity .12s,transform .4s cubic-bezier(.2,.9,.25,1.12)}
 .spot.correct{z-index:15}
 .spot.correct .hidden-animal{z-index:14;opacity:1;transform:translate(-50%,-55%) scale(1.18)}
@@ -72,7 +76,7 @@ button{font:inherit}
 @media (prefers-reduced-motion:reduce){.runner,.spot,.hidden-animal,.spark,.result{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
-<body data-version="5">
+<body data-version="6">
 <main class="app" oncontextmenu="return false">
   <div class="top">
     <button class="home-back" type="button" aria-label="トップに戻る" onclick="location.href='../'">‹</button>
@@ -92,18 +96,22 @@ button{font:inherit}
       <button class="spot disabled" type="button" data-index="0" aria-label="き">
         <span class="hidden-animal"></span>
         <span class="cover tree-trunk"></span><span class="cover tree-top"></span>
+        <span class="cover box level-cover"></span>
         <span class="label">き</span>
       </button>
       <button class="spot disabled" type="button" data-index="1" aria-label="しげみ">
         <span class="hidden-animal"></span><span class="cover bush"></span>
+        <span class="cover box level-cover"></span>
         <span class="label">しげみ</span>
       </button>
       <button class="spot disabled" type="button" data-index="2" aria-label="わら">
         <span class="hidden-animal"></span><span class="cover hay"></span>
+        <span class="cover box level-cover"></span>
         <span class="label">わら</span>
       </button>
       <button class="spot disabled" type="button" data-index="3" aria-label="はこ">
         <span class="hidden-animal"></span><span class="cover box"></span>
+        <span class="cover box level-cover"></span>
         <span class="label">はこ</span>
       </button>
     </div>
@@ -132,7 +140,9 @@ button{font:inherit}
   var level=1;
   try{if(localStorage.getItem("dobutsu-dokokana-level")==="2")level=2;}catch(e){}
   var roundTimers=new Set();
-  var hiders=[];
+  var baseLabels=["き","しげみ","わら","はこ"];
+  var positionLabels=["ひだりうえ","みぎうえ","ひだりした","みぎした"];
+  var shuffleDuration=2100;
   var current=null;
   var targetIndex=0;
   var lastAnimal=-1;
@@ -166,7 +176,7 @@ button{font:inherit}
   }
 
   function guessText(){
-    return level===2 ? current.icon+" "+current.name+"は どこ？" : "どこに かくれた？";
+    return "どこに かくれた？";
   }
 
   function speak(text){
@@ -210,11 +220,23 @@ button{font:inherit}
     return n;
   }
 
+  function placeSpot(spot,position){
+    spot.style.gridColumnStart=String(position%2+1);
+    spot.style.gridRowStart=String(Math.floor(position/2)+1);
+    spot.style.transition="none";
+    spot.style.transform="";
+    if(level===2)spot.setAttribute("aria-label",positionLabels[position]+"のはこ");
+  }
+
   function resetSpots(){
-    spots.forEach(function(spot){
-      spot.classList.remove("correct","wrong");
+    scene.classList.toggle("level-two",level===2);
+    spots.forEach(function(spot,i){
+      spot.classList.remove("correct","wrong","shuffling");
       spot.classList.add("disabled");
       spot.querySelector(".hidden-animal").textContent="";
+      placeSpot(spot,i);
+      spot.querySelector(".label").textContent=level===2?"はこ":baseLabels[i];
+      if(level===1)spot.setAttribute("aria-label",baseLabels[i]);
     });
   }
 
@@ -228,32 +250,18 @@ button{font:inherit}
     targetIndex=chooseDifferent(spots.length,lastSpot);
     lastSpot=targetIndex;
 
-    hiders=[{animal:current,index:targetIndex}];
-    if(level===2){
-      var otherAnimal=animals[chooseDifferent(animals.length,ai)];
-      var otherIndex=chooseDifferent(spots.length,targetIndex);
-      hiders.push({animal:otherAnimal,index:otherIndex});
-      // The requested animal can be either the first or the second one to hide.
-      if(Math.random()<.5)hiders.reverse();
-    }
-    showHider(0);
-  }
-
-  function showHider(i){
-    var animal=hiders[i].animal;
-    phase="showing";
-    runner.textContent=animal.icon;
+    runner.textContent=current.icon;
     runner.style.transition="none";
     runner.style.transform="translate(-50%,-50%)";
     runner.style.opacity="1";
     runner.classList.remove("ready");void runner.offsetWidth;runner.classList.add("ready");
-    status.textContent=animal.name+"が いるよ！";
-    later(function(){moveToHide(i);},850);
+    status.textContent=current.name+"が いるよ！";
+    later(moveToHide,850);
   }
 
-  function moveToHide(i){
+  function moveToHide(){
     var sceneRect=scene.getBoundingClientRect();
-    var coverRect=spots[hiders[i].index].querySelector(".cover").getBoundingClientRect();
+    var coverRect=spots[targetIndex].querySelector(level===2?".level-cover":".cover").getBoundingClientRect();
     var dx=coverRect.left+coverRect.width/2-sceneRect.left-sceneRect.width/2;
     var dy=coverRect.top+coverRect.height/2-sceneRect.top-sceneRect.height/2;
 
@@ -264,21 +272,45 @@ button{font:inherit}
 
     later(function(){
       runner.classList.remove("ready");
-      if(i+1<hiders.length){
-        status.textContent="つぎの どうぶつ！";
-        later(function(){showHider(i+1);},300);
-        return;
-      }
-      phase="guess";
-      spots.forEach(function(s){s.classList.remove("disabled");});
-      status.textContent=guessText();
-      if(level===2)speak(current.name+"は、どこかな？");
+      if(level===2){
+        phase="shuffle";
+        status.textContent="はこが うごくよ！";
+        // Pause briefly so the child can see which box the animal entered.
+        later(shuffleBoxes,500);
+      }else beginGuess();
     },moveDuration);
+  }
+
+  function shuffleBoxes(){
+    // All four matching boxes travel one corner clockwise or counterclockwise.
+    // The hidden animal stays in the SAME button as that button moves to the new corner.
+    var destinations=Math.random()<.5?[1,3,0,2]:[2,0,3,1];
+    var rects=spots.map(function(s){return s.getBoundingClientRect();});
+    spots.forEach(function(spot,i){
+      var dest=rects[destinations[i]];
+      var from=rects[i];
+      spot.classList.add("shuffling");
+      spot.style.transition="transform "+shuffleDuration+"ms ease-in-out";
+      spot.style.transform="translate("+(dest.left-from.left)+"px,"+(dest.top-from.top)+"px)";
+    });
+    later(function(){
+      spots.forEach(function(spot,i){
+        placeSpot(spot,destinations[i]);
+        spot.classList.remove("shuffling");
+      });
+      beginGuess();
+    },shuffleDuration);
+  }
+
+  function beginGuess(){
+    phase="guess";
+    spots.forEach(function(s){s.classList.remove("disabled");});
+    status.textContent=guessText();
   }
 
   function wrong(spot){
     spot.classList.remove("wrong");void spot.offsetWidth;spot.classList.add("wrong");
-    status.textContent=level===2 ? current.icon+" "+current.name+"、もういちど！" : "もういちど！";
+    status.textContent="もういちど！";
     speak("もういちど");
     later(function(){
       spot.classList.remove("wrong");
