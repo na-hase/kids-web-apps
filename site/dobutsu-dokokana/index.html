@@ -19,7 +19,7 @@ body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-to
 button{font:inherit}
 .app{position:absolute;inset:0;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:linear-gradient(180deg,#bfe9ff 0%,#eaf9ff 48%,#b8e794 48%,#8fd06f 100%)}
 .top{position:relative;z-index:20;min-height:52px;display:flex;align-items:center;justify-content:center}
-.home-back{position:absolute;left:0;top:0;width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 4px 12px rgba(55,80,100,.12);color:#5c6670;font-size:34px;line-height:40px;display:grid;place-items:center;padding:0}
+
 .title{font-size:clamp(21px,5.8vw,30px);font-weight:900;color:#53606b}
 .levels{position:relative;z-index:26;align-self:center;display:flex;gap:5px;margin:0 auto 4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.72);box-shadow:0 3px 9px rgba(55,80,100,.1)}
 .level{border:0;min-width:104px;min-height:34px;border-radius:999px;padding:5px 15px;background:transparent;color:#536879;font-size:15px;font-weight:800;touch-action:manipulation}
@@ -65,10 +65,10 @@ button{font:inherit}
 @keyframes spark{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.12) rotate(18deg)}}
 @media (orientation:landscape){
  .app{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
- .top{min-height:44px}.home-back{width:40px;height:40px;font-size:30px}.title{display:none}
+ .top{min-height:44px}.title{display:none}
  .levels{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top));margin:0;gap:3px}
  .level{min-width:76px;min-height:32px;padding:5px 9px;font-size:14px}
- .status{position:absolute;z-index:25;left:calc(max(10px,env(safe-area-inset-left)) + 48px);right:calc(max(10px,env(safe-area-inset-right)) + 180px);top:max(6px,env(safe-area-inset-top));min-width:0;margin:0;padding:9px 8px;font-size:clamp(14px,2.6vw,20px);white-space:nowrap}
+ .status{position:absolute;z-index:25;left:max(10px,env(safe-area-inset-left));right:calc(max(10px,env(safe-area-inset-right)) + 180px);top:max(6px,env(safe-area-inset-top));min-width:0;margin:0;padding:9px 8px;font-size:clamp(14px,2.6vw,20px);white-space:nowrap}
  .scene{margin-top:2px}.runner{font-size:clamp(70px,22vh,110px)}
  .cover{width:82%;height:65%}.hidden-animal{font-size:clamp(38px,15vh,82px)}.label{font-size:12px}
  .result{top:25%;font-size:29px}
@@ -76,10 +76,9 @@ button{font:inherit}
 @media (prefers-reduced-motion:reduce){.runner,.spot,.hidden-animal,.spark,.result{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
-<body data-version="6">
+<body data-version="7">
 <main class="app" oncontextmenu="return false">
   <div class="top">
-    <button class="home-back" type="button" aria-label="トップに戻る" onclick="location.href='../'">‹</button>
     <div class="title">どうぶつ どこかな？</div>
   </div>
   <div class="levels" role="group" aria-label="むずかしさ">
