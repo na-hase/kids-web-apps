@@ -21,6 +21,10 @@ button{font:inherit}
 .top{position:relative;z-index:20;min-height:52px;display:flex;align-items:center;justify-content:center}
 .home-back{position:absolute;left:0;top:0;width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 4px 12px rgba(55,80,100,.12);color:#5c6670;font-size:34px;line-height:40px;display:grid;place-items:center;padding:0}
 .title{font-size:clamp(21px,5.8vw,30px);font-weight:900;color:#53606b}
+.levels{position:relative;z-index:26;align-self:center;display:flex;gap:5px;margin:0 auto 4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.72);box-shadow:0 3px 9px rgba(55,80,100,.1)}
+.level{border:0;min-width:104px;min-height:34px;border-radius:999px;padding:5px 15px;background:transparent;color:#536879;font-size:15px;font-weight:800;touch-action:manipulation}
+.level[aria-pressed="true"]{background:#397da4;color:#fff;box-shadow:0 2px 5px rgba(40,95,125,.18)}
+.level:focus-visible{outline:3px solid #ffce4f;outline-offset:2px}
 .status{z-index:15;margin:3px auto 8px;min-width:min(360px,88%);padding:10px 20px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 6px 18px rgba(67,93,112,.13);font-size:clamp(20px,5.5vw,29px);font-weight:900;color:#59636b;text-align:center}
 .scene{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:32px;background:linear-gradient(180deg,#a8e4ff 0%,#e7faff 46%,#b7e993 46%,#8fd06f 100%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.34)}
 .sun{position:absolute;right:6%;top:5%;width:58px;height:58px;border-radius:50%;background:#ffd85e;box-shadow:0 0 0 9px rgba(255,226,107,.22)}
@@ -57,8 +61,10 @@ button{font:inherit}
 @keyframes spark{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.12) rotate(18deg)}}
 @media (orientation:landscape){
  .app{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
- .top{min-height:42px}.home-back{width:40px;height:40px;font-size:30px}.title{font-size:21px}
- .status{position:absolute;z-index:25;left:50%;top:max(5px,env(safe-area-inset-top));transform:translateX(-50%);margin:0;padding:7px 18px;font-size:20px}
+ .top{min-height:44px}.home-back{width:40px;height:40px;font-size:30px}.title{display:none}
+ .levels{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top));margin:0;gap:3px}
+ .level{min-width:76px;min-height:32px;padding:5px 9px;font-size:14px}
+ .status{position:absolute;z-index:25;left:calc(max(10px,env(safe-area-inset-left)) + 48px);right:calc(max(10px,env(safe-area-inset-right)) + 180px);top:max(6px,env(safe-area-inset-top));min-width:0;margin:0;padding:9px 8px;font-size:clamp(14px,2.6vw,20px);white-space:nowrap}
  .scene{margin-top:2px}.runner{font-size:clamp(70px,22vh,110px)}
  .cover{width:82%;height:65%}.hidden-animal{font-size:clamp(38px,15vh,82px)}.label{font-size:12px}
  .result{top:25%;font-size:29px}
@@ -66,11 +72,15 @@ button{font:inherit}
 @media (prefers-reduced-motion:reduce){.runner,.spot,.hidden-animal,.spark,.result{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
-<body data-version="4">
+<body data-version="5">
 <main class="app" oncontextmenu="return false">
   <div class="top">
     <button class="home-back" type="button" aria-label="トップに戻る" onclick="location.href='../'">‹</button>
     <div class="title">どうぶつ どこかな？</div>
+  </div>
+  <div class="levels" role="group" aria-label="むずかしさ">
+    <button class="level" type="button" data-level="1" aria-pressed="true">レベル1</button>
+    <button class="level" type="button" data-level="2" aria-pressed="false">レベル2</button>
   </div>
   <div class="status" id="status">みててね！</div>
 
@@ -118,6 +128,11 @@ button{font:inherit}
   var status=document.getElementById("status");
   var result=document.getElementById("result");
   var scene=document.getElementById("scene");
+  var levels=Array.prototype.slice.call(document.querySelectorAll(".level"));
+  var level=1;
+  try{if(localStorage.getItem("dobutsu-dokokana-level")==="2")level=2;}catch(e){}
+  var roundTimers=new Set();
+  var hiders=[];
   var current=null;
   var targetIndex=0;
   var lastAnimal=-1;
@@ -126,6 +141,33 @@ button{font:inherit}
   var soundCache={};
   var moveDuration=1800;
   var fadeDuration=280;
+
+  function later(fn,delay){
+    var timer=setTimeout(function(){roundTimers.delete(timer);fn();},delay);
+    roundTimers.add(timer);
+    return timer;
+  }
+
+  function updateLevels(){
+    levels.forEach(function(b){b.setAttribute("aria-pressed",String(Number(b.dataset.level)===level));});
+  }
+
+  function switchLevel(next){
+    if(next===level)return;
+    roundTimers.forEach(function(timer){clearTimeout(timer);});
+    roundTimers.clear();
+    scene.querySelectorAll(".spark").forEach(function(s){s.remove();});
+    try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(e){}
+    Object.keys(soundCache).forEach(function(k){try{soundCache[k].pause();}catch(e){}});
+    level=next;
+    try{localStorage.setItem("dobutsu-dokokana-level",String(level));}catch(e){}
+    updateLevels();
+    startRound();
+  }
+
+  function guessText(){
+    return level===2 ? current.icon+" "+current.name+"は どこ？" : "どこに かくれた？";
+  }
 
   function speak(text){
     try{
@@ -158,7 +200,7 @@ button{font:inherit}
       var s=document.createElement("span");s.className="spark";s.textContent=chars[i];
       s.style.left=x+"px";s.style.top=y+"px";
       s.style.setProperty("--x",p[0]+"px");s.style.setProperty("--y",p[1]+"px");s.style.color=colors[i];
-      scene.appendChild(s);setTimeout(function(){s.remove();},850);
+      scene.appendChild(s);later(function(){s.remove();},850);
     });
   }
 
@@ -186,21 +228,32 @@ button{font:inherit}
     targetIndex=chooseDifferent(spots.length,lastSpot);
     lastSpot=targetIndex;
 
-    runner.textContent=current.icon;
+    hiders=[{animal:current,index:targetIndex}];
+    if(level===2){
+      var otherAnimal=animals[chooseDifferent(animals.length,ai)];
+      var otherIndex=chooseDifferent(spots.length,targetIndex);
+      hiders.push({animal:otherAnimal,index:otherIndex});
+      // The requested animal can be either the first or the second one to hide.
+      if(Math.random()<.5)hiders.reverse();
+    }
+    showHider(0);
+  }
+
+  function showHider(i){
+    var animal=hiders[i].animal;
+    phase="showing";
+    runner.textContent=animal.icon;
     runner.style.transition="none";
     runner.style.transform="translate(-50%,-50%)";
     runner.style.opacity="1";
     runner.classList.remove("ready");void runner.offsetWidth;runner.classList.add("ready");
-    status.textContent=current.name+"が いるよ！";
-
-    setTimeout(function(){
-      moveToHide();
-    },850);
+    status.textContent=animal.name+"が いるよ！";
+    later(function(){moveToHide(i);},850);
   }
 
-  function moveToHide(){
+  function moveToHide(i){
     var sceneRect=scene.getBoundingClientRect();
-    var coverRect=spots[targetIndex].querySelector(".cover").getBoundingClientRect();
+    var coverRect=spots[hiders[i].index].querySelector(".cover").getBoundingClientRect();
     var dx=coverRect.left+coverRect.width/2-sceneRect.left-sceneRect.width/2;
     var dy=coverRect.top+coverRect.height/2-sceneRect.top-sceneRect.height/2;
 
@@ -209,21 +262,27 @@ button{font:inherit}
     runner.style.transform="translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px)) scale(.62)";
     runner.style.opacity="0";
 
-    setTimeout(function(){
-      phase="guess";
+    later(function(){
       runner.classList.remove("ready");
+      if(i+1<hiders.length){
+        status.textContent="つぎの どうぶつ！";
+        later(function(){showHider(i+1);},300);
+        return;
+      }
+      phase="guess";
       spots.forEach(function(s){s.classList.remove("disabled");});
-      status.textContent="どこに かくれた？";
+      status.textContent=guessText();
+      if(level===2)speak(current.name+"は、どこかな？");
     },moveDuration);
   }
 
   function wrong(spot){
     spot.classList.remove("wrong");void spot.offsetWidth;spot.classList.add("wrong");
-    status.textContent="もういちど！";
+    status.textContent=level===2 ? current.icon+" "+current.name+"、もういちど！" : "もういちど！";
     speak("もういちど");
-    setTimeout(function(){
+    later(function(){
       spot.classList.remove("wrong");
-      if(phase==="guess")status.textContent="どこに かくれた？";
+      if(phase==="guess")status.textContent=guessText();
     },650);
   }
 
@@ -238,8 +297,8 @@ button{font:inherit}
     status.textContent="せいかい！";
     sparkleAt(spot);
     playCry(current);
-    setTimeout(function(){speak(current.name);},260);
-    setTimeout(startRound,2100);
+    later(function(){speak(current.name);},260);
+    later(startRound,2100);
   }
 
   spots.forEach(function(spot){
@@ -250,9 +309,13 @@ button{font:inherit}
     },{passive:false});
   });
 
+  levels.forEach(function(button){
+    button.addEventListener("click",function(){switchLevel(Number(button.dataset.level));});
+  });
   document.addEventListener("touchmove",function(e){e.preventDefault();},{passive:false});
   document.addEventListener("gesturestart",function(e){e.preventDefault();},{passive:false});
-  setTimeout(startRound,220);
+  updateLevels();
+  later(startRound,220);
 })();
 </script>
 </body>
